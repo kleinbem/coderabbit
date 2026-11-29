@@ -7,12 +7,14 @@
 #   pr-wait --classify-graphql <json-file> [--now EPOCH] [--last-trigger EPOCH] [--until-merged] [--review-only] [--require-review]
 #
 # Default mode waits until CodeRabbit settles on the PR's current head:
-#   - Exits 0 when CodeRabbit finishes reviewing (including 0-finding reviews)
-#     or skips intentionally (unless --require-review is passed).
+#   - Exits 0 when CodeRabbit finishes reviewing (including 0-finding reviews),
+#     skips intentionally, or hits the hourly OSS rate limit (unless
+#     --require-review is passed).
 #   - Exits 1 immediately if the PR closes, author is an ineligible bot, or any
 #     CI check fails (unless --review-only is set).
-#   - On CodeRabbit's hourly OSS rate limit, sleeps until the reset window
-#     (waking early if CI fails or the PR changes) and posts `@coderabbitai review`.
+#   - With --require-review on CodeRabbit's hourly OSS rate limit, sleeps until
+#     the reset window (waking early if CI fails or the PR changes) and posts
+#     `@coderabbitai review`.
 #
 # --until-merged waits after `gh pr merge --auto` is armed:
 #   - Exits 0 when the PR merges.
@@ -473,12 +475,14 @@ classify_snapshot() {
            or ($cr != null and ($cr.conclusion == "neutral" or ($cr.title | test("rate limit"; "i")))) then
         (([($cr.completedEpoch // 0), ($cmd_reply.updatedEpoch // 0)] | max)) as $rl_epoch |
         rate_limit_target($rl_epoch) as $target |
-        if ($s.commentsComplete | not) then
+        ((if $target > $now then ($target - $now) else (900 - ($now - $last_ask)) end)) as $wait |
+        if ($require_review | not) then
+          {action: "done", exit: 0, event: "rate_limited_proceed", detail: ("rate limited (" + (([($wait + 59) / 60 | floor, 0] | max) | tostring) + "m reset); proceeding without blocking (use --require-review to wait)")}
+        elif ($s.commentsComplete | not) then
           {action: "wait", exit: 0, event: "comments_incomplete", detail: "comment history truncated; polling without posting"}
         elif $now >= $target and ($last_ask < $rl_epoch or ($now - $last_ask) >= 900) then
           {action: "trigger_review", exit: 0, event: "rate_limit_ready", detail: "rate-limit window elapsed", waitSeconds: 0}
         else
-          ((if $target > $now then ($target - $now) else (900 - ($now - $last_ask)) end)) as $wait |
           {action: "sleep_then_trigger", exit: 0, event: "rate_limited", detail: ("waiting " + (($wait + 59) / 60 | floor | tostring) + "m for rate limit reset"), waitSeconds: $wait}
         end
       elif $cr == null then
