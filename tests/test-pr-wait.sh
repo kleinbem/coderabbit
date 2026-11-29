@@ -102,7 +102,9 @@ jq '.data.repository.pullRequest.mergeStateStatus = "CLEAN"' "$TMP/gql-blocked.j
 res=$("$PR_WAIT" --classify-graphql "$TMP/gql-clean-armed.json" --until-merged --now "$now_2004")
 assert_eq "gql-clean-armed-waits" "$(jq -r '.action + ":" + .event' <<<"$res")" "wait:ci_in_progress"
 
-# 5. Rate-limited PR right after opening -> sleep_then_trigger (~56m)
+# 5. Rate-limited PR right after opening:
+#    - default mode exits 0 immediately (do not block sessions 40-60m on hourly OSS limit)
+#    - --require-review sleeps until reset (~56m)
 make_case rl-fresh \
   '{"state":"open","merged":false,"user":{"login":"kleinbem","type":"User"},"labels":[{"name":"cr-review"}],"head":{"sha":"aaaa1111"},"updated_at":"2026-11-22T16:51:12Z"}' \
   '[{"user":{"login":"coderabbitai[bot]"},"created_at":"2026-11-22T16:51:45Z","updated_at":"2026-11-22T16:51:45Z","body":"## Review limit reached\n\nNext included review available in 56 minutes."}]' \
@@ -110,10 +112,12 @@ make_case rl-fresh \
 
 now_1652=$(date -u -d "2026-11-22T16:52:00Z" +%s)
 res=$("$PR_WAIT" --classify-fixture "$TMP/rl-fresh" --now "$now_1652")
-assert_eq "rl-fresh action" "$(jq -r '.action + ":" + .event' <<<"$res")" "sleep_then_trigger:rate_limited"
+assert_eq "rl-fresh default proceeds" "$(jq -r '.action + ":" + .event' <<<"$res")" "done:rate_limited_proceed"
+res=$("$PR_WAIT" --classify-fixture "$TMP/rl-fresh" --require-review --now "$now_1652")
+assert_eq "rl-fresh --require-review waits" "$(jq -r '.action + ":" + .event' <<<"$res")" "sleep_then_trigger:rate_limited"
 
-# 6. Same rate-limited PR 3 hours later -> trigger_review immediately
-res=$("$PR_WAIT" --classify-fixture "$TMP/rl-fresh" --now "$now_2004")
+# 6. Same rate-limited PR 3 hours later with --require-review -> trigger_review immediately
+res=$("$PR_WAIT" --classify-fixture "$TMP/rl-fresh" --require-review --now "$now_2004")
 assert_eq "rl-expired action" "$(jq -r '.action + ":" + .event' <<<"$res")" "trigger_review:rate_limit_ready"
 
 # 7. Stale explicit estimate from an old denial is ignored when a new NEUTRAL denial occurs
@@ -122,7 +126,7 @@ make_case rl-stale-estimate \
   '[{"user":{"login":"coderabbitai[bot]"},"created_at":"2026-11-22T16:51:45Z","updated_at":"2026-11-22T16:51:45Z","body":"## Review limit reached\n\nNext included review available in 56 minutes."}]' \
   '{"name":"CodeRabbit","app":{"slug":"coderabbitai"},"head_sha":"aaaa2222","status":"completed","conclusion":"neutral","output":{"title":"Review rate limited"},"started_at":"2026-11-22T20:03:30Z","completed_at":"2026-11-22T20:03:35Z"}'
 
-res=$("$PR_WAIT" --classify-fixture "$TMP/rl-stale-estimate" --now "$now_2004")
+res=$("$PR_WAIT" --classify-fixture "$TMP/rl-stale-estimate" --require-review --now "$now_2004")
 assert_eq "rl-stale-estimate" "$(jq -r '.action + ":" + .event' <<<"$res")" "sleep_then_trigger:rate_limited"
 
 # 8. Earlier head's "Review finished" reply does not mask a failed check on a new head
@@ -166,8 +170,8 @@ if [[ -n $CACHE_BASE && -d $CACHE_BASE/coderabbit-steward-experiments/cases ]]; 
     "reviewed-synthetic-label-only:done:reviewed" \
     "full-review-comment-trigger:done:reviewed" \
     "bot-author-not-eligible:done:cr_ineligible" \
-    "rate-limited-merged-unreviewed:sleep_then_trigger:rate_limited" \
-    "footer-one-per-hour:sleep_then_trigger:rate_limited"
+    "rate-limited-merged-unreviewed:done:rate_limited_proceed" \
+    "footer-one-per-hour:done:rate_limited_proceed"
   do
     IFS=: read -r cname want_act want_evt <<<"$pair"
     [[ -d $CASES/$cname ]] || continue
