@@ -76,7 +76,7 @@ cmd_open() {
   if ((${#paths[@]})); then
     local idx; idx=$(mktemp); rm -f "$idx"
     GIT_INDEX_FILE=$idx git read-tree --empty
-    git ls-tree -r "$rev" -- "${paths[@]}" | GIT_INDEX_FILE=$idx git update-index --index-info
+    git ls-tree -r --full-name "$rev" -- "${paths[@]}" | GIT_INDEX_FILE=$idx git update-index --index-info
     tree=$(GIT_INDEX_FILE=$idx git write-tree)
     rm -f "$idx"
   else
