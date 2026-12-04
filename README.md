@@ -19,12 +19,12 @@ same file, and it merges once green. Never edit the org copy directly.
 
 ## Waiting on PR reviews and merges
 
-`bin/pr-wait` watches a pull request without deadlocking on rate-limited or
+`bin/pr-wait` (on `PATH` in the workspace devshell, or run directly from `bin/`) watches a pull request without deadlocking on rate-limited or
 zero-finding reviews:
 
 ```bash
 pr-wait <pr-number-or-url>                  # wait for CodeRabbit (sleeps out rate limits and posts @coderabbitai review)
-pr-wait --until-merged <pr-number-or-url>   # wait after gh pr merge --auto (stops early on red CI, new threads or BLOCKED)
+pr-wait --until-merged <pr-number-or-url>   # wait after gh pr merge --auto (stops early on red CI, new threads, BLOCKED or CLOSED)
 ```
 
 ## Full-code reviews
