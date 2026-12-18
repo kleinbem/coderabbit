@@ -60,7 +60,7 @@ reviews:
   path_instructions:
     - path: "**"
       instructions: |
-        Every workaround or fix for someone else's bug (patch, override, pin, disabled tests, blacklisted module, feature switched off, "drop once …") needs a comment linking the upstream issue or PR it waits on: a URL or owner/repo#123. Flag new or changed workarounds without one, and links that point at a closed or merged report (the workaround may be droppable). A comment that only mentions a workaround may say "no-link: <why>".
+        Every workaround or fix for someone else's bug (patch, override, pin, disabled tests, blacklisted module, feature switched off, "drop once …") needs a comment linking the upstream issue or PR it waits on: a URL or owner/repo#123. Flag new or changed workarounds without one, and links that point at a closed or merged report (the workaround may be droppable). A comment that only mentions a workaround may say "no-link: <why>". Flag any GitHub closing keyword (close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved, including noun phrases like "Upstream fix:" or "the <pkg> fix") placed right before an external owner/repo#N or GitHub issue/PR URL in PR descriptions, commit messages, or comments; require "upstream: owner/repo#N" or "tracking: owner/repo#N".
     - path: "**/*.nix"
       instructions: |
         NixOS fleet config. Check especially:
