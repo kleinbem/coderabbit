@@ -36,7 +36,7 @@ reviews:
       - "dependabot[bot]"
     # Opt-in: the free plan gives about one review per hour and repo, so only PRs
     # labelled cr-review get one; the rest report skipped, which passes the gate.
-    # fleet-lint requires the label on risky paths; agent-ops covers the rest.
+    # fleet-lint queues risky paths in coderabbit-steward non-blocking; agent-ops covers the rest.
     labels:
       - "cr-review"
     # Review-only PRs (bin/cr-full-review, coderabbit-steward) sit on review/*
@@ -60,7 +60,7 @@ reviews:
   path_instructions:
     - path: "**"
       instructions: |
-        Every workaround or fix for someone else's bug (patch, override, pin, disabled tests, blacklisted module, feature switched off, "drop once …") needs a comment linking the upstream issue or PR it waits on: a URL or owner/repo#123. Flag new or changed workarounds without one, and links that point at a closed or merged report (the workaround may be droppable). A comment that only mentions a workaround may say "no-link: <why>". Flag any GitHub closing keyword (close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved, including noun phrases like "Upstream fix:" or "the <pkg> fix") placed right before an external owner/repo#N or GitHub issue/PR URL in PR descriptions, commit messages, or comments; require "upstream: owner/repo#N" or "tracking: owner/repo#N".
+        Every workaround or fix for someone else's bug (patch, override, pin, disabled tests, blacklisted module, feature switched off, "drop once …") needs a comment linking the upstream issue or PR it waits on: a URL or owner/repo#123. Flag new or changed workarounds without one, and links that point at a closed or merged report (the workaround may be droppable). A comment that only mentions a workaround may say "no-link: <why>". In comments, do not place GitHub closing keywords (close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved, or noun phrases like "Upstream fix:" or "the <pkg> fix") right before an external owner/repo#N or external GitHub issue/PR URL, since those comments get copied into PR bodies; require "upstream: <URL or owner/repo#N>" or "tracking: <URL or owner/repo#N>".
     - path: "**/*.nix"
       instructions: |
         NixOS fleet config. Check especially:
